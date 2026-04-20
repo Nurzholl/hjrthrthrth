@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интернет-магазин</title>
+    <style>
+     
+        :root {
+            --primary: #2563eb;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --accent: #ef4444;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--light); color: var(--dark); }
+        header { background: var(--primary); color: white; padding: 1rem; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+        
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+        
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; }
+        .card { background: white; border-radius: 8px; padding: 1rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: 0.3s; }
+        .card:hover { transform: translateY(-5px); }
+        .card img { width: 100%; height: 200px; object-fit: contain; }
+        
+        button { cursor: pointer; border: none; border-radius: 4px; padding: 0.5rem 1rem; transition: 0.2s; }
+        .btn-add { background: var(--primary); color: white; width: 100%; }
+        .btn-add:hover { background: #1d4ed8; }
+        
+        .cart-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 1rem; margin-bottom: 0.5rem; border-radius: 5px; }
+        
+        .hidden { display: none; }
+        nav a { color: white; text-decoration: none; margin-left: 1rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Nur123</h1>
+    <nav>
+        <a href="#" onclick="renderPage('catalog')">Каталог</a>
+        <a href="#" onclick="renderPage('cart')">Корзина (<span id="cart-count">0</span>)</a>
+    </nav>
+</header>
+
+<div class="container">
+    <section id="page-catalog">
+        <h2>Наши товары</h2>
+        <div id="products-list" class="products-grid">
+            </div>
+    </section>
+
+    <section id="page-cart" class="hidden">
+        <h2>Ваша корзина</h2>
+        <div id="cart-content"></div>
+        <div id="cart-total" style="text-align: right; margin-top: 1rem; font-size: 1.5rem; font-weight: bold;"></div>
+        <button class="btn-add" style="margin-top: 1rem;" onclick="checkout()">Оформить заказ</button>
+    </section>
+</div>
+
+<script>
+    const products = [
+        { id: 1, name: "Смартфон", price: 50000, img: "https://ir.ozone.ru/s3/multimedia-1-h/c1000/8512190657.jpg", desc: "Мощный флагман" },
+        { id: 2, name: "Ноутбук", price: 120000, img: "https://avatars.mds.yandex.net/i?id=40f6bf9f122dc072cc5abacdc2619c83_l-10239775-images-thumbs&n=13", desc: "Для работы и игр" },
+        { id: 3, name: "Наушники", price: 15000, img: "https://avatars.mds.yandex.net/get-mpic/16166074/2a000001993e497cdea38f192f052a3cd572/orig", desc: "Чистый звук" },
+        { id: 4, name: "Часы", price: 25000, img: "https://sc02.alicdn.com/kf/HTB1xX56cECF3KVjSZJnq6znHFXaY/221953293/HTB1xX56cECF3KVjSZJnq6znHFXaY.jpg", desc: "Умный гаджет" }
+    ];
+
+    let cart = JSON.parse(localStorage.getItem('my_shop_cart')) || [];
+
+    function renderPage(pageName) {
+        document.getElementById('page-catalog').classList.toggle('hidden', pageName !== 'catalog');
+        document.getElementById('page-cart').classList.toggle('hidden', pageName !== 'cart');
+        
+        if (pageName === 'catalog') renderCatalog();
+        if (pageName === 'cart') renderCart();
+        updateCartCount();
+    }
+
+    function renderCatalog() {
+        const list = document.getElementById('products-list');
+        list.innerHTML = products.map(p => `
+            <div class="card">
+                <img src="${p.img}" alt="${p.name}">
+                <h3>${p.name}</h3>
+                <p>${p.desc}</p>
+                <p><strong>${p.price.toLocaleString()} ₸</strong></p>
+                <button class="btn-add" onclick="addToCart(${p.id})">В корзину</button>
+            </div>
+        `).join('');
+    }
+
+    function addToCart(id) {
+        const item = products.find(p => p.id === id);
+        cart.push(item);
+        saveCart();
+        updateCartCount();
+        alert('Товар добавлен!');
+    }
+
+    function renderCart() {
+        const content = document.getElementById('cart-content');
+        const totalElem = document.getElementById('cart-total');
+        
+        if (cart.length === 0) {
+            content.innerHTML = "<p>Корзина пуста</p>";
+            totalElem.innerHTML = "";
+            return;
+        }
+
+        content.innerHTML = cart.map((item, index) => `
+            <div class="cart-item">
+                <span>${item.name}</span>
+                <span>${item.price.toLocaleString()} ₸</span>
+                <button onclick="removeFromCart(${index})" style="background:var(--accent); color:white;">Удалить</button>
+            </div>
+        `).join('');
+
+        const total = cart.reduce((sum, item) => sum + item.price, 0);
+        totalElem.innerHTML = `Итого: ${total.toLocaleString()} ₸`;
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        saveCart();
+        renderCart();
+        updateCartCount();
+    }
+
+    function saveCart() {
+        localStorage.setItem('my_shop_cart', JSON.stringify(cart));
+    }
+
+    function updateCartCount() {
+        document.getElementById('cart-count').innerText = cart.length;
+    }
+
+    function checkout() {
+        if (cart.length === 0) return alert("Корзина пуста!");
+        alert("Заказ оформлен! (Имитация)");
+        cart = [];
+        saveCart();
+        renderPage('catalog');
+    }
+
+    renderPage('catalog');
+</script>
+
+</body>
+</html>
